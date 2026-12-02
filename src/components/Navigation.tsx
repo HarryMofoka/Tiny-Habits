@@ -1,9 +1,9 @@
 /**
  * Navigation Component
- * Mobile-first responsive navigation with hamburger menu
+ * Mobile-first responsive navigation with accessible slide-in drawer
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X, Sparkles, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -36,12 +36,34 @@ const infoLinks: NavLink[] = [
 
 export function Navigation() {
   const [isOpen, setIsOpen] = useState(false);
+  const drawerRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
 
   const isActive = (path: string) => location.pathname === path;
-
   const closeMenu = () => setIsOpen(false);
+
+  // Manage Escape-key dismissal and inert attribute on off-screen drawer
+  useEffect(() => {
+    const el = drawerRef.current;
+    if (el) {
+      if (isOpen) {
+        el.removeAttribute("inert");
+      } else {
+        el.setAttribute("inert", "");
+      }
+    }
+
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen]);
 
   return (
     <>
@@ -91,7 +113,9 @@ export function Navigation() {
               size="icon"
               onClick={() => setIsOpen(!isOpen)}
               className="md:hidden"
-              aria-label="Toggle menu"
+              aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={isOpen}
+              aria-controls="mobile-nav-drawer"
             >
               {isOpen ? (
                 <X className="h-6 w-6" />
@@ -108,14 +132,18 @@ export function Navigation() {
         <div
           className="fixed inset-0 z-30 bg-background/80 backdrop-blur-sm md:hidden"
           onClick={closeMenu}
+          aria-hidden="true"
         />
       )}
 
       {/* Mobile slide-in menu */}
       <div
+        id="mobile-nav-drawer"
+        ref={drawerRef}
+        aria-hidden={!isOpen}
         className={cn(
           "fixed right-0 top-16 z-30 h-[calc(100vh-4rem)] w-64 bg-card border-l border-border shadow-lg transition-transform duration-300 ease-in-out md:hidden overflow-y-auto",
-          isOpen ? "translate-x-0" : "translate-x-full"
+          isOpen ? "translate-x-0" : "translate-x-full pointer-events-none"
         )}
       >
         <div className="flex flex-col gap-6 p-6">

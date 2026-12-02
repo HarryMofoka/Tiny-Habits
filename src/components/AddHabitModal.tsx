@@ -43,6 +43,26 @@ export interface HabitFormData {
   color?: string;
 }
 
+const CATEGORY_PRESETS = [
+  "Health & Fitness",
+  "Mindfulness",
+  "Learning",
+  "Productivity",
+  "Creativity",
+  "Finance",
+];
+
+const COLOR_SWATCHES = [
+  "#14B8A6",
+  "#3B82F6",
+  "#8B5CF6",
+  "#EC4899",
+  "#F59E0B",
+  "#10B981",
+  "#EF4444",
+  "#06B6D4",
+];
+
 const defaultFormData: HabitFormData = {
   title: "",
   description: "",
@@ -196,18 +216,76 @@ export function AddHabitModal({
                 )}
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="unit">Unit *</Label>
+                  <Input
+                    id="unit"
+                    value={formData.unit}
+                    onChange={(e) => updateField("unit", e.target.value)}
+                    placeholder="e.g., minutes, pages, reps"
+                    aria-invalid={!!errors.unit}
+                  />
+                  {errors.unit && (
+                    <p className="text-xs text-destructive mt-1" role="alert">
+                      {errors.unit}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <Label htmlFor="category">Category (optional)</Label>
+                  <Input
+                    id="category"
+                    list="habit-category-presets"
+                    value={formData.category ?? ""}
+                    onChange={(e) => updateField("category", e.target.value)}
+                    placeholder="e.g., Health & Fitness, Learning"
+                    aria-invalid={!!errors.category}
+                  />
+                  <datalist id="habit-category-presets">
+                    {CATEGORY_PRESETS.map((cat) => (
+                      <option key={cat} value={cat} />
+                    ))}
+                  </datalist>
+                  {errors.category && (
+                    <p className="text-xs text-destructive mt-1" role="alert">
+                      {errors.category}
+                    </p>
+                  )}
+                </div>
+              </div>
+
               <div>
-                <Label htmlFor="unit">Unit *</Label>
-                <Input
-                  id="unit"
-                  value={formData.unit}
-                  onChange={(e) => updateField("unit", e.target.value)}
-                  placeholder="e.g., minutes, pages, reps"
-                  aria-invalid={!!errors.unit}
-                />
-                {errors.unit && (
+                <Label htmlFor="color">Accent Color</Label>
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                  {COLOR_SWATCHES.map((swatch) => (
+                    <button
+                      key={swatch}
+                      type="button"
+                      onClick={() => updateField("color", swatch)}
+                      className={`h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 ${
+                        formData.color?.toLowerCase() === swatch.toLowerCase()
+                          ? "border-foreground scale-110"
+                          : "border-transparent"
+                      }`}
+                      style={{ backgroundColor: swatch }}
+                      aria-label={`Select color ${swatch}`}
+                      aria-pressed={formData.color?.toLowerCase() === swatch.toLowerCase()}
+                    />
+                  ))}
+                  <Input
+                    id="color"
+                    type="color"
+                    value={formData.color || "#14B8A6"}
+                    onChange={(e) => updateField("color", e.target.value)}
+                    className="h-8 w-12 p-1 cursor-pointer"
+                    aria-label="Custom accent color"
+                  />
+                </div>
+                {errors.color && (
                   <p className="text-xs text-destructive mt-1" role="alert">
-                    {errors.unit}
+                    {errors.color}
                   </p>
                 )}
               </div>

@@ -259,6 +259,51 @@ export function useHabits() {
   };
 
   /**
+   * Undo today's completion or miss entry for a habit
+   */
+  const undoToday = (id: string) => {
+    setHabits((prev) =>
+      prev.map((habit) => {
+        if (habit.id !== id) return habit;
+
+        const today = getLocalDateString();
+        const todayEntry = habit.completions.find((c) => c.date === today);
+        if (!todayEntry) return habit;
+
+        const updatedCompletions = habit.completions.filter((c) => c.date !== today);
+        const { currentStreak, longestStreak } = calculateStreaks(updatedCompletions);
+
+        // Restore the goal that was active before today's log
+        const restoredGoal = todayEntry.goalAtTime;
+        const goalWasAdaptedToday = restoredGoal !== habit.currentGoal;
+
+        toast({
+          title: "Today's check-in undone",
+          description: `Reset today's status for "${habit.title}".`,
+        });
+
+        return {
+          ...habit,
+          currentGoal: restoredGoal,
+          completions: updatedCompletions,
+          currentStreak,
+          longestStreak,
+          successStreak: todayEntry.completed
+            ? Math.max(0, habit.successStreak - 1)
+            : habit.successStreak,
+          missedStreak: !todayEntry.completed
+            ? Math.max(0, habit.missedStreak - 1)
+            : habit.missedStreak,
+          adaptationCount: goalWasAdaptedToday
+            ? Math.max(0, (habit.adaptationCount ?? 1) - 1)
+            : habit.adaptationCount,
+          updatedAt: new Date().toISOString(),
+        };
+      })
+    );
+  };
+
+  /**
    * Import habits from JSON (validated via Zod schema)
    */
   const importHabits = (data: unknown): boolean => {
@@ -310,6 +355,7 @@ export function useHabits() {
     deleteHabit,
     completeHabit,
     missHabit,
+    undoToday,
     importHabits,
     exportHabits,
     clearAllHabits,
