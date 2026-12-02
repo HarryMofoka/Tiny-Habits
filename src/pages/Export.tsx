@@ -1,5 +1,6 @@
 import { Navigation } from "@/components/Navigation";
 import { useHabits } from "@/hooks/useHabits";
+import { getLocalDateString } from "@/utils/habitLogic";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Download, Upload, Trash2 } from "lucide-react";
@@ -14,7 +15,7 @@ const Export = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `tinyhabits-backup-${new Date().toISOString().split("T")[0]}.json`;
+    a.download = `tinyhabits-backup-${getLocalDateString()}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

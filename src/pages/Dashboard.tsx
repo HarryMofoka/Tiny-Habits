@@ -5,7 +5,7 @@
 
 import { Navigation } from "@/components/Navigation";
 import { useHabits } from "@/hooks/useHabits";
-import { calculateHabitStats } from "@/utils/habitLogic";
+import { calculateHabitStats, countHabitAdaptations } from "@/utils/habitLogic";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { TrendingUp, Target, Award, Activity } from "lucide-react";
@@ -22,10 +22,7 @@ const Dashboard = () => {
   const avgStreak = habits.length > 0
     ? habits.reduce((sum, h) => sum + h.currentStreak, 0) / habits.length
     : 0;
-  const totalAdaptations = habits.reduce((sum, h) => {
-    const uniqueGoals = new Set(h.completions.map((c) => c.goalAtTime));
-    return sum + uniqueGoals.size - 1;
-  }, 0);
+  const totalAdaptations = habits.reduce((sum, h) => sum + countHabitAdaptations(h), 0);
 
   // Prepare data for charts
   const habitStatsData = habits.map((h) => {
@@ -205,25 +202,35 @@ const Dashboard = () => {
                   <CardDescription>Total completed vs missed</CardDescription>
                 </CardHeader>
                 <CardContent className="flex items-center justify-center">
-                  <ResponsiveContainer width="100%" height={300}>
-                    <PieChart>
-                      <Pie
-                        data={pieData}
-                        cx="50%"
-                        cy="50%"
-                        labelLine={false}
-                        label={(entry) => `${entry.name}: ${entry.value}`}
-                        outerRadius={100}
-                        fill="#8884d8"
-                        dataKey="value"
-                      >
-                        {pieData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip />
-                    </PieChart>
-                  </ResponsiveContainer>
+                  {totalCompleted + totalMissed === 0 ? (
+                    <div className="flex flex-col items-center justify-center h-[300px] text-center text-muted-foreground">
+                      <p className="text-4xl mb-2">📝</p>
+                      <p className="font-medium">No check-ins logged yet</p>
+                      <p className="text-sm">Mark a habit as Done or Missed to see your breakdown.</p>
+                    </div>
+                  ) : (
+                    <ResponsiveContainer width="100%" height={300}>
+                      <PieChart>
+                        <Pie
+                          data={pieData.filter((entry) => entry.value > 0)}
+                          cx="50%"
+                          cy="50%"
+                          labelLine={false}
+                          label={(entry) => `${entry.name}: ${entry.value}`}
+                          outerRadius={100}
+                          fill="#8884d8"
+                          dataKey="value"
+                        >
+                          {pieData
+                            .filter((entry) => entry.value > 0)
+                            .map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={entry.color} />
+                            ))}
+                        </Pie>
+                        <Tooltip />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  )}
                 </CardContent>
               </Card>
             </div>

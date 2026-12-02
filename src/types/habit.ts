@@ -34,6 +34,7 @@ export interface Habit {
   // Adaptive algorithm state
   successStreak: number; // Consecutive successes (grows goal)
   missedStreak: number; // Consecutive misses (shrinks goal)
+  adaptationCount?: number; // Explicit count of adaptive goal changes
   
   // Thresholds for adaptation
   shrinkThreshold: number; // Misses before shrinking (default: 2)

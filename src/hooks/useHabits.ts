@@ -14,7 +14,7 @@
 
 import { useState, useEffect } from "react";
 import { Habit, HabitCompletion } from "@/types/habit";
-import { applyAdaptiveGoal, calculateStreaks } from "@/utils/habitLogic";
+import { applyAdaptiveGoal, calculateStreaks, getLocalDateString } from "@/utils/habitLogic";
 import { toast } from "@/hooks/use-toast";
 
 const STORAGE_KEY = "tinyhabits_data";
@@ -77,6 +77,7 @@ export function useHabits() {
       longestStreak: 0,
       successStreak: 0,
       missedStreak: 0,
+      adaptationCount: 0,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -130,7 +131,7 @@ export function useHabits() {
       prev.map((habit) => {
         if (habit.id !== id) return habit;
 
-        const today = new Date().toISOString().split("T")[0];
+        const today = getLocalDateString();
         const existingCompletion = habit.completions.find((c) => c.date === today);
 
         // Don't add duplicate completion
@@ -197,8 +198,17 @@ export function useHabits() {
       prev.map((habit) => {
         if (habit.id !== id) return habit;
 
-        const today = new Date().toISOString().split("T")[0];
+        const today = getLocalDateString();
         const existingCompletion = habit.completions.find((c) => c.date === today);
+
+        // Prevent duplicate daily misses from re-applying adaptive goal shrinkage
+        if (existingCompletion && !existingCompletion.completed) {
+          toast({
+            title: "Already marked as missed",
+            description: "You've already logged a miss for this habit today.",
+          });
+          return habit;
+        }
 
         // Apply adaptive goal logic
         const adaptedHabit = applyAdaptiveGoal(habit, false);
