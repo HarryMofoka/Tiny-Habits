@@ -1,6 +1,6 @@
 /**
  * AddHabitModal Component
- * Modal dialog for creating and editing habits
+ * Modal dialog for creating and editing habits with Zod schema validation
  */
 
 import { useState, useEffect } from "react";
@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Habit } from "@/types/habit";
+import { habitFormSchema } from "@/schemas/habitSchema";
 
 interface AddHabitModalProps {
   onSubmit: (habitData: HabitFormData) => void;
@@ -56,6 +57,8 @@ const defaultFormData: HabitFormData = {
   color: "#14B8A6",
 };
 
+type FormErrors = Partial<Record<keyof HabitFormData, string>>;
+
 export function AddHabitModal({
   onSubmit,
   editHabit,
@@ -65,6 +68,7 @@ export function AddHabitModal({
 }: AddHabitModalProps) {
   const [isOpen, setIsOpen] = useState(open ?? false);
   const [formData, setFormData] = useState<HabitFormData>(defaultFormData);
+  const [errors, setErrors] = useState<FormErrors>({});
 
   // Sync external open state
   useEffect(() => {
@@ -78,7 +82,7 @@ export function AddHabitModal({
     if (editHabit) {
       setFormData({
         title: editHabit.title,
-        description: editHabit.description,
+        description: editHabit.description ?? "",
         baseGoal: editHabit.baseGoal,
         currentGoal: editHabit.currentGoal,
         minGoal: editHabit.minGoal,
@@ -86,12 +90,13 @@ export function AddHabitModal({
         unit: editHabit.unit,
         shrinkThreshold: editHabit.shrinkThreshold,
         growThreshold: editHabit.growThreshold,
-        category: editHabit.category,
-        color: editHabit.color,
+        category: editHabit.category ?? "",
+        color: editHabit.color ?? "#14B8A6",
       });
     } else {
       setFormData(defaultFormData);
     }
+    setErrors({});
   }, [editHabit]);
 
   const handleOpenChange = (newOpen: boolean) => {
@@ -99,23 +104,36 @@ export function AddHabitModal({
     onOpenChange?.(newOpen);
     if (!newOpen) {
       setFormData(defaultFormData);
+      setErrors({});
     }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Validation
-    if (!formData.title.trim()) {
+
+    const parsed = habitFormSchema.safeParse(formData);
+    if (!parsed.success) {
+      const nextErrors: FormErrors = {};
+      for (const issue of parsed.error.issues) {
+        const field = issue.path[0] as keyof HabitFormData | undefined;
+        if (field && !nextErrors[field]) {
+          nextErrors[field] = issue.message;
+        }
+      }
+      setErrors(nextErrors);
       return;
     }
 
-    onSubmit(formData);
+    setErrors({});
+    onSubmit(parsed.data);
     handleOpenChange(false);
   };
 
   const updateField = (field: keyof HabitFormData, value: string | number) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: undefined }));
+    }
   };
 
   return (
@@ -132,7 +150,7 @@ export function AddHabitModal({
       )}
 
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           <DialogHeader>
             <DialogTitle>
               {editHabit ? "Edit Habit" : "Create New Habit"}
@@ -152,36 +170,53 @@ export function AddHabitModal({
                   value={formData.title}
                   onChange={(e) => updateField("title", e.target.value)}
                   placeholder="e.g., Read, Exercise, Meditate"
+                  aria-invalid={!!errors.title}
                   required
                 />
+                {errors.title && (
+                  <p className="text-xs text-destructive mt-1" role="alert">
+                    {errors.title}
+                  </p>
+                )}
               </div>
 
               <div>
                 <Label htmlFor="description">Description (optional)</Label>
                 <Textarea
                   id="description"
-                  value={formData.description}
+                  value={formData.description ?? ""}
                   onChange={(e) => updateField("description", e.target.value)}
                   placeholder="Add more details about this habit..."
                   rows={2}
                 />
+                {errors.description && (
+                  <p className="text-xs text-destructive mt-1" role="alert">
+                    {errors.description}
+                  </p>
+                )}
               </div>
 
               <div>
-                <Label htmlFor="unit">Unit</Label>
+                <Label htmlFor="unit">Unit *</Label>
                 <Input
                   id="unit"
                   value={formData.unit}
                   onChange={(e) => updateField("unit", e.target.value)}
                   placeholder="e.g., minutes, pages, reps"
+                  aria-invalid={!!errors.unit}
                 />
+                {errors.unit && (
+                  <p className="text-xs text-destructive mt-1" role="alert">
+                    {errors.unit}
+                  </p>
+                )}
               </div>
             </div>
 
             {/* Goal settings */}
             <div className="space-y-4 border-t pt-4">
               <h4 className="font-semibold text-sm">Goal Settings</h4>
-              
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="baseGoal">Base Goal *</Label>
@@ -190,45 +225,73 @@ export function AddHabitModal({
                     type="number"
                     min="1"
                     value={formData.baseGoal}
-                    onChange={(e) => updateField("baseGoal", parseInt(e.target.value) || 0)}
+                    onChange={(e) => updateField("baseGoal", Number(e.target.value))}
+                    aria-invalid={!!errors.baseGoal}
                   />
-                  <p className="text-xs text-muted-foreground mt-1">Your target</p>
+                  {errors.baseGoal ? (
+                    <p className="text-xs text-destructive mt-1" role="alert">
+                      {errors.baseGoal}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground mt-1">Your target</p>
+                  )}
                 </div>
 
                 <div>
-                  <Label htmlFor="currentGoal">Starting Goal</Label>
+                  <Label htmlFor="currentGoal">Starting Goal *</Label>
                   <Input
                     id="currentGoal"
                     type="number"
                     min="1"
                     value={formData.currentGoal}
-                    onChange={(e) => updateField("currentGoal", parseInt(e.target.value) || 0)}
+                    onChange={(e) => updateField("currentGoal", Number(e.target.value))}
+                    aria-invalid={!!errors.currentGoal}
                   />
-                  <p className="text-xs text-muted-foreground mt-1">Where to begin</p>
+                  {errors.currentGoal ? (
+                    <p className="text-xs text-destructive mt-1" role="alert">
+                      {errors.currentGoal}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground mt-1">Where to begin</p>
+                  )}
                 </div>
 
                 <div>
-                  <Label htmlFor="minGoal">Minimum Goal</Label>
+                  <Label htmlFor="minGoal">Minimum Goal *</Label>
                   <Input
                     id="minGoal"
                     type="number"
                     min="1"
                     value={formData.minGoal}
-                    onChange={(e) => updateField("minGoal", parseInt(e.target.value) || 0)}
+                    onChange={(e) => updateField("minGoal", Number(e.target.value))}
+                    aria-invalid={!!errors.minGoal}
                   />
-                  <p className="text-xs text-muted-foreground mt-1">Safety floor</p>
+                  {errors.minGoal ? (
+                    <p className="text-xs text-destructive mt-1" role="alert">
+                      {errors.minGoal}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground mt-1">Safety floor</p>
+                  )}
                 </div>
 
                 <div>
-                  <Label htmlFor="maxGoal">Maximum Goal</Label>
+                  <Label htmlFor="maxGoal">Maximum Goal *</Label>
                   <Input
                     id="maxGoal"
                     type="number"
                     min="1"
                     value={formData.maxGoal}
-                    onChange={(e) => updateField("maxGoal", parseInt(e.target.value) || 0)}
+                    onChange={(e) => updateField("maxGoal", Number(e.target.value))}
+                    aria-invalid={!!errors.maxGoal}
                   />
-                  <p className="text-xs text-muted-foreground mt-1">Ceiling</p>
+                  {errors.maxGoal ? (
+                    <p className="text-xs text-destructive mt-1" role="alert">
+                      {errors.maxGoal}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground mt-1">Ceiling</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -236,36 +299,50 @@ export function AddHabitModal({
             {/* Adaptation settings */}
             <div className="space-y-4 border-t pt-4">
               <h4 className="font-semibold text-sm">Adaptation Thresholds</h4>
-              
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="shrinkThreshold">Misses to Shrink</Label>
+                  <Label htmlFor="shrinkThreshold">Misses to Shrink (1–10)</Label>
                   <Input
                     id="shrinkThreshold"
                     type="number"
                     min="1"
                     max="10"
                     value={formData.shrinkThreshold}
-                    onChange={(e) => updateField("shrinkThreshold", parseInt(e.target.value) || 0)}
+                    onChange={(e) => updateField("shrinkThreshold", Number(e.target.value))}
+                    aria-invalid={!!errors.shrinkThreshold}
                   />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Goal shrinks by 20% after this many misses
-                  </p>
+                  {errors.shrinkThreshold ? (
+                    <p className="text-xs text-destructive mt-1" role="alert">
+                      {errors.shrinkThreshold}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Goal shrinks by 20% (min -1) after this many misses
+                    </p>
+                  )}
                 </div>
 
                 <div>
-                  <Label htmlFor="growThreshold">Successes to Grow</Label>
+                  <Label htmlFor="growThreshold">Successes to Grow (1–10)</Label>
                   <Input
                     id="growThreshold"
                     type="number"
                     min="1"
                     max="10"
                     value={formData.growThreshold}
-                    onChange={(e) => updateField("growThreshold", parseInt(e.target.value) || 0)}
+                    onChange={(e) => updateField("growThreshold", Number(e.target.value))}
+                    aria-invalid={!!errors.growThreshold}
                   />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Goal grows by 10% after this many successes
-                  </p>
+                  {errors.growThreshold ? (
+                    <p className="text-xs text-destructive mt-1" role="alert">
+                      {errors.growThreshold}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Goal grows by 10% (min +1) after this many successes
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

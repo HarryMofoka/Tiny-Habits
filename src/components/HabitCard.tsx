@@ -39,8 +39,11 @@ export function HabitCard({
   const [isDeleting, setIsDeleting] = useState(false);
   const isCompleted = isCompletedToday(habit);
   
-  // Calculate progress toward base goal
-  const progress = Math.min((habit.currentGoal / habit.baseGoal) * 100, 100);
+  // Calculate progress toward base goal (guarded against baseGoal <= 0)
+  const progress =
+    habit.baseGoal > 0
+      ? Math.min(Math.max((habit.currentGoal / habit.baseGoal) * 100, 0), 100)
+      : 0;
   
   // Determine if goal has been adapted
   const goalChanged = habit.currentGoal !== habit.baseGoal;

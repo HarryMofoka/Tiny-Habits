@@ -15,6 +15,7 @@
 import { useState, useEffect } from "react";
 import { Habit, HabitCompletion } from "@/types/habit";
 import { applyAdaptiveGoal, calculateStreaks, getLocalDateString } from "@/utils/habitLogic";
+import { habitBackupSchema } from "@/schemas/habitSchema";
 import { toast } from "@/hooks/use-toast";
 
 const STORAGE_KEY = "tinyhabits_data";
@@ -258,22 +259,29 @@ export function useHabits() {
   };
 
   /**
-   * Import habits from JSON
+   * Import habits from JSON (validated via Zod schema)
    */
-  const importHabits = (data: { habits: Habit[] }) => {
-    try {
-      setHabits(data.habits);
-      toast({
-        title: "Import successful",
-        description: `Imported ${data.habits.length} habit${data.habits.length !== 1 ? "s" : ""}.`,
-      });
-    } catch (error) {
+  const importHabits = (data: unknown): boolean => {
+    const parsed = habitBackupSchema.safeParse(data);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      const detail = firstIssue
+        ? `${firstIssue.path.join(".") || "file"}: ${firstIssue.message}`
+        : "Please check the backup file format.";
       toast({
         title: "Import failed",
-        description: "Could not import habits. Please check the file format.",
+        description: `Invalid backup file (${detail})`,
         variant: "destructive",
       });
+      return false;
     }
+
+    setHabits(parsed.data.habits as Habit[]);
+    toast({
+      title: "Import successful",
+      description: `Imported ${parsed.data.habits.length} habit${parsed.data.habits.length !== 1 ? "s" : ""}.`,
+    });
+    return true;
   };
 
   /**

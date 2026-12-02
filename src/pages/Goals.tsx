@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Navigation } from "@/components/Navigation";
 import { useHabits } from "@/hooks/useHabits";
 import { Habit } from "@/types/habit";
+import { goalUpdateSchema, GoalUpdateInput } from "@/schemas/habitSchema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -185,7 +186,7 @@ const Goals = () => {
   );
 };
 
-// Edit form component
+// Edit form component with Zod validation
 function EditGoalsForm({
   habit,
   onSave,
@@ -195,7 +196,7 @@ function EditGoalsForm({
   onSave: (updates: Partial<Habit>) => void;
   onCancel: () => void;
 }) {
-  const [values, setValues] = useState({
+  const [values, setValues] = useState<GoalUpdateInput>({
     baseGoal: habit.baseGoal,
     currentGoal: habit.currentGoal,
     minGoal: habit.minGoal,
@@ -203,76 +204,109 @@ function EditGoalsForm({
     shrinkThreshold: habit.shrinkThreshold,
     growThreshold: habit.growThreshold,
   });
+  const [errors, setErrors] = useState<Partial<Record<keyof GoalUpdateInput, string>>>({});
+
+  const updateValue = (field: keyof GoalUpdateInput, raw: string) => {
+    setValues((prev) => ({ ...prev, [field]: Number(raw) }));
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: undefined }));
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(values);
+    const parsed = goalUpdateSchema.safeParse(values);
+    if (!parsed.success) {
+      const nextErrors: Partial<Record<keyof GoalUpdateInput, string>> = {};
+      for (const issue of parsed.error.issues) {
+        const field = issue.path[0] as keyof GoalUpdateInput | undefined;
+        if (field && !nextErrors[field]) {
+          nextErrors[field] = issue.message;
+        }
+      }
+      setErrors(nextErrors);
+      return;
+    }
+    setErrors({});
+    onSave(parsed.data);
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <Label htmlFor="baseGoal">Base Goal</Label>
+          <Label htmlFor={`baseGoal-${habit.id}`}>Base Goal</Label>
           <Input
-            id="baseGoal"
+            id={`baseGoal-${habit.id}`}
             type="number"
             min="1"
             value={values.baseGoal}
-            onChange={(e) => setValues({ ...values, baseGoal: parseInt(e.target.value) || 0 })}
+            onChange={(e) => updateValue("baseGoal", e.target.value)}
+            aria-invalid={!!errors.baseGoal}
           />
+          {errors.baseGoal && <p className="text-xs text-destructive mt-1" role="alert">{errors.baseGoal}</p>}
         </div>
         <div>
-          <Label htmlFor="currentGoal">Current Goal</Label>
+          <Label htmlFor={`currentGoal-${habit.id}`}>Current Goal</Label>
           <Input
-            id="currentGoal"
+            id={`currentGoal-${habit.id}`}
             type="number"
             min="1"
             value={values.currentGoal}
-            onChange={(e) => setValues({ ...values, currentGoal: parseInt(e.target.value) || 0 })}
+            onChange={(e) => updateValue("currentGoal", e.target.value)}
+            aria-invalid={!!errors.currentGoal}
           />
+          {errors.currentGoal && <p className="text-xs text-destructive mt-1" role="alert">{errors.currentGoal}</p>}
         </div>
         <div>
-          <Label htmlFor="minGoal">Min Goal</Label>
+          <Label htmlFor={`minGoal-${habit.id}`}>Min Goal</Label>
           <Input
-            id="minGoal"
+            id={`minGoal-${habit.id}`}
             type="number"
             min="1"
             value={values.minGoal}
-            onChange={(e) => setValues({ ...values, minGoal: parseInt(e.target.value) || 0 })}
+            onChange={(e) => updateValue("minGoal", e.target.value)}
+            aria-invalid={!!errors.minGoal}
           />
+          {errors.minGoal && <p className="text-xs text-destructive mt-1" role="alert">{errors.minGoal}</p>}
         </div>
         <div>
-          <Label htmlFor="maxGoal">Max Goal</Label>
+          <Label htmlFor={`maxGoal-${habit.id}`}>Max Goal</Label>
           <Input
-            id="maxGoal"
+            id={`maxGoal-${habit.id}`}
             type="number"
             min="1"
             value={values.maxGoal}
-            onChange={(e) => setValues({ ...values, maxGoal: parseInt(e.target.value) || 0 })}
+            onChange={(e) => updateValue("maxGoal", e.target.value)}
+            aria-invalid={!!errors.maxGoal}
           />
+          {errors.maxGoal && <p className="text-xs text-destructive mt-1" role="alert">{errors.maxGoal}</p>}
         </div>
         <div>
-          <Label htmlFor="shrinkThreshold">Misses to Shrink</Label>
+          <Label htmlFor={`shrinkThreshold-${habit.id}`}>Misses to Shrink (1–10)</Label>
           <Input
-            id="shrinkThreshold"
+            id={`shrinkThreshold-${habit.id}`}
             type="number"
             min="1"
             max="10"
             value={values.shrinkThreshold}
-            onChange={(e) => setValues({ ...values, shrinkThreshold: parseInt(e.target.value) || 0 })}
+            onChange={(e) => updateValue("shrinkThreshold", e.target.value)}
+            aria-invalid={!!errors.shrinkThreshold}
           />
+          {errors.shrinkThreshold && <p className="text-xs text-destructive mt-1" role="alert">{errors.shrinkThreshold}</p>}
         </div>
         <div>
-          <Label htmlFor="growThreshold">Successes to Grow</Label>
+          <Label htmlFor={`growThreshold-${habit.id}`}>Successes to Grow (1–10)</Label>
           <Input
-            id="growThreshold"
+            id={`growThreshold-${habit.id}`}
             type="number"
             min="1"
             max="10"
             value={values.growThreshold}
-            onChange={(e) => setValues({ ...values, growThreshold: parseInt(e.target.value) || 0 })}
+            onChange={(e) => updateValue("growThreshold", e.target.value)}
+            aria-invalid={!!errors.growThreshold}
           />
+          {errors.growThreshold && <p className="text-xs text-destructive mt-1" role="alert">{errors.growThreshold}</p>}
         </div>
       </div>
 
