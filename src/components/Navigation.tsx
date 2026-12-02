@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X, Sparkles, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AuthModal } from "@/components/AuthModal";
 import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
 
@@ -91,8 +92,9 @@ export function Navigation() {
             ))}
           </div>
 
-          {/* Theme toggle & hamburger */}
+          {/* Account, theme toggle & hamburger */}
           <div className="flex items-center gap-2">
+            <AuthModal />
             <Button
               variant="ghost"
               size="icon"

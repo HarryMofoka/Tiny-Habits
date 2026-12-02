@@ -6,10 +6,23 @@ const Terms = () => (
     <Navigation />
     <main className="container mx-auto px-4 py-8 max-w-3xl">
       <h1 className="text-3xl font-bold mb-8">Terms of Service</h1>
-      <Card><CardContent className="py-6 space-y-4">
-        <p>By using TinyHabits, you agree to use the app as-is. All data is stored locally and we are not responsible for data loss.</p>
-        <p>We recommend regularly exporting your habit data as backup.</p>
-      </CardContent></Card>
+      <Card>
+        <CardContent className="py-6 space-y-4">
+          <p>
+            By using TinyHabits, you agree to use the application as-is for personal habit tracking
+            and productivity.
+          </p>
+          <p>
+            When using local-only mode, data is stored in your browser&apos;s LocalStorage and may be
+            cleared if you wipe browser data. When using optional cloud sync, you are responsible
+            for keeping your account credentials secure.
+          </p>
+          <p>
+            We recommend periodically exporting your habit data as a JSON backup from the Export
+            page.
+          </p>
+        </CardContent>
+      </Card>
     </main>
   </div>
 );
