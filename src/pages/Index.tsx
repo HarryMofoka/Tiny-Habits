@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { Navigation } from "@/components/Navigation";
 import { HabitCard } from "@/components/HabitCard";
 import { AddHabitModal, HabitFormData } from "@/components/AddHabitModal";
+import { HabitGarden3D } from "@/components/three/HabitGarden3D";
 import { useHabits } from "@/hooks/useHabits";
 import { Habit, HabitFilter } from "@/types/habit";
 import { Input } from "@/components/ui/input";
@@ -116,6 +117,9 @@ const Index = () => {
           </div>
           <AddHabitModal onSubmit={handleAddHabit} />
         </div>
+
+        {/* Interactive 3D Habit Terrarium */}
+        <HabitGarden3D habits={habits} />
 
         {/* Filter & Search Bar */}
         {habits.length > 0 && (

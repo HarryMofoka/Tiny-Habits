@@ -8,6 +8,7 @@ import { Navigation } from "@/components/Navigation";
 import { useHabits } from "@/hooks/useHabits";
 import { Habit } from "@/types/habit";
 import { goalUpdateSchema, GoalUpdateInput } from "@/schemas/habitSchema";
+import { GoalOrb3D } from "@/components/three/GoalOrb3D";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,12 +55,14 @@ const Goals = () => {
       <Navigation />
 
       <main className="container mx-auto px-4 py-8">
-        <div className="mb-8">
+        <div className="mb-6">
           <h1 className="text-3xl sm:text-4xl font-bold mb-2">Goal Management</h1>
           <p className="text-muted-foreground">
             Review and adjust your adaptive goals
           </p>
         </div>
+
+        <GoalOrb3D habits={habits} />
 
         {habits.length === 0 ? (
           <Card>

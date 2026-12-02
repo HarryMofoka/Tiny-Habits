@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Navigation } from "@/components/Navigation";
 import { useHabits } from "@/hooks/useHabits";
 import { Card, CardContent } from "@/components/ui/card";
+import { StreakCrystal3D } from "@/components/three/StreakCrystal3D";
 import { Sparkles } from "lucide-react";
 
 const MOTIVATION_MESSAGES = [
@@ -42,9 +43,19 @@ const Motivation = () => {
         <p className="text-muted-foreground mb-8">Your personal habit coach</p>
 
         <Card className="bg-gradient-primary text-primary-foreground mb-6">
-          <CardContent className="py-12 text-center">
-            <Sparkles className="h-12 w-12 mx-auto mb-4" />
-            <p className="text-2xl font-semibold animate-fade-in">{personalizedMessage}</p>
+          <CardContent className="py-8 text-center">
+            <div className="grid gap-6 md:grid-cols-[1fr_240px] items-center">
+              <div className="space-y-3">
+                <Sparkles className="h-10 w-10 mx-auto" />
+                <p className="text-2xl font-semibold animate-fade-in">{personalizedMessage}</p>
+                <p className="text-sm opacity-90">
+                  Your 3D streak crystal evolves as your combined active streak grows.
+                </p>
+              </div>
+              <div className="bg-background/15 rounded-xl p-3 backdrop-blur-sm">
+                <StreakCrystal3D totalStreak={totalStreak} />
+              </div>
+            </div>
           </CardContent>
         </Card>
 
